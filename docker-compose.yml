@@ -1,0 +1,45 @@
+version: "3.8"
+
+networks:
+  sandbox_net:
+    driver: bridge
+    internal: true
+
+services:
+  coredns:
+    image: coredns/coredns:latest
+    container_name: sandbox_coredns
+    networks: [sandbox_net]
+    volumes:
+      - ./coredns/Corefile:/Corefile:ro
+    ports:
+      - "127.0.0.1:53535:53/tcp"
+      - "127.0.0.1:53535:53/udp"
+
+  mitmproxy:
+    image: mitmproxy/mitmproxy:9.0.0
+    container_name: sandbox_mitmproxy
+    networks: [sandbox_net]
+    command: >
+      mitmproxy --mode regular --listen-port 8080
+      --set console_eventlog_verbosity=info
+      --set block_global=false
+    volumes:
+      - ./mitm/config:/home/mitm/.mitmproxy
+      - ./mitm/logs:/home/mitm/.mitmproxy/logs
+    ports:
+      - "127.0.0.1:8081:8081"
+
+  browser:
+    image: browserless/chrome:1.63-chrome-stable
+    container_name: sandbox_browser
+    networks: [sandbox_net]
+    depends_on: [mitmproxy, coredns]
+    environment:
+      - CHROME_ARGS=--no-sandbox --disable-gpu --remote-debugging-address=0.0.0.0 --remote-debugging-port=9222 --proxy-server=http://mitmproxy:8080 --ignore-certificate-errors
+      - PREBOOT_CHROME=false
+      - ENABLE_DEBUGGER=true
+      - MAX_CONCURRENT_SESSIONS=1
+    ports:
+      - "127.0.0.1:9222:9222"
+    shm_size: '1gb'

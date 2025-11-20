@@ -1,0 +1,9 @@
+{
+  "name": "Web Testing Sandbox Dev",
+  "dockerComposeFile": "../docker-compose.yml",
+  "service": "browser",
+  "workspaceFolder": "/workspace",
+  "shutdownAction": "stopCompose",
+  "forwardPorts": [9222],
+  "postCreateCommand": "echo 'Devcontainer ready'"
+}
